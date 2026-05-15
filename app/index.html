@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SOS Manager – Órdenes de Servicio</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<!-- ===================== LOGIN ===================== -->
+<div id="login-screen" class="login-screen">
+  <div class="login-card">
+    <div class="login-logo">
+      <div class="logo-icon">🔧</div>
+      <h1>SOS Manager</h1>
+      <p>Sistema de Órdenes de Servicio</p>
+    </div>
+    <form id="login-form" autocomplete="off">
+      <div class="form-group">
+        <label for="login-username">Usuario</label>
+        <input type="text" id="login-username" placeholder="Ingresa tu usuario" required autofocus>
+      </div>
+      <div class="form-group">
+        <label for="login-password">Contraseña</label>
+        <input type="password" id="login-password" placeholder="Ingresa tu contraseña" required>
+      </div>
+      <div id="login-error" class="login-error hidden"></div>
+      <button type="submit" class="btn btn-primary btn-full">Ingresar</button>
+    </form>
+    <div class="demo-credentials">
+      <p><strong>Credenciales de demo:</strong></p>
+      <div class="cred-grid">
+        <div class="cred-item" onclick="fillLogin('admin','admin123')">
+          <span class="cred-role admin">Administrador</span>
+          <code>admin / admin123</code>
+        </div>
+        <div class="cred-item" onclick="fillLogin('maria','aux123')">
+          <span class="cred-role aux">Aux. Cliente</span>
+          <code>maria / aux123</code>
+        </div>
+        <div class="cred-item" onclick="fillLogin('carlos','lider123')">
+          <span class="cred-role lider">Tec. Líder</span>
+          <code>carlos / lider123</code>
+        </div>
+        <div class="cred-item" onclick="fillLogin('juan','tec123')">
+          <span class="cred-role tec">Técnico</span>
+          <code>juan / tec123</code>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== MAIN APP ===================== -->
+<div id="main-app" class="main-app hidden">
+
+  <!-- SIDEBAR -->
+  <aside id="sidebar" class="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-logo">🔧 <span class="sidebar-logo-text">SOS Manager</span></div>
+      <button id="sidebar-collapse-btn" class="sidebar-collapse-btn" title="Colapsar menú">◀</button>
+    </div>
+    <div class="sidebar-user" id="sidebar-user">
+      <div class="sidebar-avatar" id="sidebar-avatar"></div>
+      <div class="sidebar-user-info">
+        <div id="sidebar-user-name" class="sidebar-user-name"></div>
+        <div id="sidebar-user-role" class="sidebar-user-role"></div>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <a class="nav-item" data-view="dashboard">
+        <span class="nav-icon">📊</span><span class="nav-text">Dashboard</span>
+      </a>
+      <a class="nav-item" data-view="orders">
+        <span class="nav-icon">📋</span><span class="nav-text">Órdenes</span>
+        <span class="nav-badge hidden" id="nav-badge-orders"></span>
+      </a>
+      <a class="nav-item nav-item-restricted" data-view="order-form" data-roles="admin,aux_cliente">
+        <span class="nav-icon">➕</span><span class="nav-text">Nueva Orden</span>
+      </a>
+      <a class="nav-item nav-item-restricted" data-view="users" data-roles="admin">
+        <span class="nav-icon">👥</span><span class="nav-text">Usuarios</span>
+      </a>
+      <a class="nav-item nav-item-restricted" data-view="reports" data-roles="admin,tecnico_lider">
+        <span class="nav-icon">📈</span><span class="nav-text">Reportes</span>
+      </a>
+    </nav>
+    <div class="sidebar-footer">
+      <button id="logout-btn" class="logout-btn">
+        <span class="nav-icon">🚪</span><span class="nav-text">Cerrar sesión</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <div class="main-wrapper" id="main-wrapper">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button id="mobile-menu-btn" class="mobile-menu-btn">☰</button>
+        <h2 id="page-title">Dashboard</h2>
+      </div>
+      <div class="topbar-right">
+        <span id="topbar-datetime" class="topbar-datetime"></span>
+      </div>
+    </header>
+
+    <div class="content-area">
+
+      <!-- DASHBOARD -->
+      <div id="view-dashboard" class="view">
+        <div id="dashboard-content"></div>
+      </div>
+
+      <!-- ORDERS LIST -->
+      <div id="view-orders" class="view">
+        <div class="view-header">
+          <div>
+            <h2>Órdenes de Servicio</h2>
+            <p class="view-subtitle" id="orders-subtitle"></p>
+          </div>
+          <button id="btn-new-order" class="btn btn-primary hidden">+ Nueva Orden</button>
+        </div>
+        <div class="filters-bar">
+          <div class="search-wrap">
+            <span class="search-icon">🔍</span>
+            <input type="text" id="filter-search" placeholder="Buscar por ID, cliente, equipo...">
+          </div>
+          <select id="filter-status">
+            <option value="">Todos los estados</option>
+            <option value="recibida">Recibida</option>
+            <option value="asignada">Asignada</option>
+            <option value="en_diagnostico">En diagnóstico</option>
+            <option value="en_reparacion">En reparación</option>
+            <option value="esperando_repuestos">Esp. repuestos</option>
+            <option value="completada">Completada</option>
+            <option value="entregada">Entregada</option>
+            <option value="cancelada">Cancelada</option>
+          </select>
+          <select id="filter-priority">
+            <option value="">Todas las prioridades</option>
+            <option value="urgente">Urgente</option>
+            <option value="alta">Alta</option>
+            <option value="normal">Normal</option>
+            <option value="baja">Baja</option>
+          </select>
+          <select id="filter-assignee" class="hidden">
+            <option value="">Todos los técnicos</option>
+          </select>
+          <button class="btn btn-secondary" id="btn-clear-filters">Limpiar</button>
+        </div>
+        <div class="table-responsive">
+          <table class="data-table" id="orders-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Cliente</th>
+                <th>Equipo</th>
+                <th>Estado</th>
+                <th>Prioridad</th>
+                <th>Técnico</th>
+                <th>Fecha</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="orders-tbody"></tbody>
+          </table>
+          <div id="orders-empty" class="empty-state hidden">
+            <div class="empty-icon">📭</div>
+            <p>No hay órdenes que mostrar</p>
+            <small>Cambia los filtros o crea una nueva orden</small>
+          </div>
+        </div>
+      </div>
+
+      <!-- ORDER FORM -->
+      <div id="view-order-form" class="view">
+        <div class="view-header">
+          <div>
+            <h2 id="order-form-title">Nueva Orden de Servicio</h2>
+            <p class="view-subtitle">Complete todos los campos obligatorios (*)</p>
+          </div>
+          <button class="btn btn-secondary" id="btn-back-from-form">← Volver</button>
+        </div>
+        <form id="order-form">
+          <div class="form-card">
+            <h3 class="form-section-title">👤 Información del Cliente</h3>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="f-clientName">Nombre completo *</label>
+                <input type="text" id="f-clientName" placeholder="Ej: Juan Pérez García" required>
+              </div>
+              <div class="form-group">
+                <label for="f-clientId">Cédula / NIT</label>
+                <input type="text" id="f-clientId" placeholder="Ej: 1234567890">
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="f-clientPhone">Teléfono *</label>
+                <input type="tel" id="f-clientPhone" placeholder="Ej: 310-123-4567" required>
+              </div>
+              <div class="form-group">
+                <label for="f-clientEmail">Correo electrónico</label>
+                <input type="email" id="f-clientEmail" placeholder="Ej: correo@ejemplo.com">
+              </div>
+            </div>
+          </div>
+
+          <div class="form-card">
+            <h3 class="form-section-title">💻 Información del Equipo</h3>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="f-deviceType">Tipo de equipo *</label>
+                <select id="f-deviceType" required>
+                  <option value="">Seleccionar tipo...</option>
+                  <option value="celular">Celular / Smartphone</option>
+                  <option value="laptop">Laptop / Portátil</option>
+                  <option value="tablet">Tablet</option>
+                  <option value="computador">Computador de escritorio</option>
+                  <option value="impresora">Impresora</option>
+                  <option value="consola">Consola de videojuegos</option>
+                  <option value="televisor">Televisor / Monitor</option>
+                  <option value="otro">Otro</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="f-deviceBrand">Marca *</label>
+                <input type="text" id="f-deviceBrand" placeholder="Ej: Samsung, Apple, HP..." required>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="f-deviceModel">Modelo</label>
+                <input type="text" id="f-deviceModel" placeholder="Ej: Galaxy S22, iPhone 14...">
+              </div>
+              <div class="form-group">
+                <label for="f-serialNumber">Serial / IMEI</label>
+                <input type="text" id="f-serialNumber" placeholder="Número de serial o IMEI">
+              </div>
+            </div>
+          </div>
+
+          <div class="form-card">
+            <h3 class="form-section-title">🔍 Problema y Condiciones</h3>
+            <div class="form-group">
+              <label for="f-problemDescription">Problema reportado por el cliente *</label>
+              <textarea id="f-problemDescription" rows="4" placeholder="Describa detalladamente el problema..." required></textarea>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="f-accessories">Accesorios entregados</label>
+                <input type="text" id="f-accessories" placeholder="Ej: cargador, estuche, cable USB...">
+              </div>
+              <div class="form-group">
+                <label for="f-priority">Prioridad</label>
+                <select id="f-priority">
+                  <option value="normal">Normal</option>
+                  <option value="baja">Baja</option>
+                  <option value="alta">Alta</option>
+                  <option value="urgente">Urgente</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="f-initialNotes">Observaciones iniciales</label>
+              <textarea id="f-initialNotes" rows="2" placeholder="Estado físico del equipo, condiciones de entrega..."></textarea>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="button" class="btn btn-secondary" id="btn-cancel-form">Cancelar</button>
+            <button type="submit" class="btn btn-primary" id="btn-submit-form">Crear Orden de Servicio</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- ORDER DETAIL -->
+      <div id="view-order-detail" class="view">
+        <div id="order-detail-content"></div>
+      </div>
+
+      <!-- USERS -->
+      <div id="view-users" class="view">
+        <div class="view-header">
+          <div>
+            <h2>Gestión de Usuarios</h2>
+            <p class="view-subtitle">Administra los usuarios del sistema</p>
+          </div>
+          <button class="btn btn-primary" id="btn-new-user">+ Nuevo Usuario</button>
+        </div>
+        <div id="users-content"></div>
+      </div>
+
+      <!-- REPORTS -->
+      <div id="view-reports" class="view">
+        <div class="view-header">
+          <div>
+            <h2>Reportes y Estadísticas</h2>
+            <p class="view-subtitle">Resumen general del servicio técnico</p>
+          </div>
+          <button class="btn btn-secondary" id="btn-refresh-reports">↻ Actualizar</button>
+        </div>
+        <div id="reports-content"></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div id="modal-overlay" class="modal-overlay hidden">
+  <div class="modal" id="modal-box">
+    <div class="modal-header">
+      <h3 id="modal-title"></h3>
+      <button class="modal-close" id="modal-close-btn">✕</button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+    <div class="modal-footer" id="modal-footer"></div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast-container" class="toast-container"></div>
+
+<script src="js/db.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
